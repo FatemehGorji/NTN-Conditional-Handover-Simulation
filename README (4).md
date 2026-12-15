@@ -6,6 +6,8 @@ A MATLAB-based partial reimplementation of the research paper *Conditional Hando
 
 Investigate signaling overhead reduction through multi-tier Conditional Handover (CHO) in LEO satellite networks. The purpose of handover (HO) is to maintain the UE's connection to the network and minimize service interruptions.
 
+
+# $\color{yellow}{\textsf{How can we reduce signaling?}}$ 
 ## Implementation — V1.0
 
 - Single stationary UE (User Equipment).
@@ -73,7 +75,7 @@ S_{\text{baseline}} = 3 \times 7 = 21
 
 ### 5. Proposed Multi-tier CHO Signaling
 
-The proposed model assumes one preparation batch and shared configuration delivery for three successive target cells.
+The proposed model (Proposed Conditional Handover) assumes one preparation batch and shared configuration delivery for three successive target cells.
 
 ```math
 S_{\text{proposed}} = S_{\text{shared}} + S_{\text{target}} + S_{\text{execution}}
@@ -105,6 +107,11 @@ S_{\text{proposed}} = 3 + 4N_{\text{HO}}
 S_{\text{proposed}} = 3 + 4(3) = 15
 ```
 
+<img width="840" height="630" alt="v1_comp_paper_1" src="https://github.com/user-attachments/assets/e7ade05f-a345-478f-8b82-2f1022dd08ab" />
+
+
+
+
 ### 6. Signaling Overhead Reduction
 
 The percentage reduction in counted events relative to the simplified baseline is:
@@ -116,6 +123,10 @@ R = \frac{S_{\text{baseline}} - S_{\text{proposed}}}{S_{\text{baseline}}} \times
 ```math
 R = \frac{21 - 15}{21} \times 100\% \approx 28.57\%
 ```
+
+<img width="840" height="630" alt="v1_sig_oh_1" src="https://github.com/user-attachments/assets/3756c9ee-fd73-4c9b-9765-9b6619701f43" />
+
+
 
 ### 7. Comparison with the Reference Paper
 
@@ -156,6 +167,117 @@ The satellite parameters are based on Table I of the paper. The event-counting e
 ## How to Run
 
 Open `NTN_CHO_Simulation.m` in MATLAB and run the script. It prints the signaling counts and generates two comparison plots.
+
+
+# $\color{yellow}{\textsf{When should the UE execute a handover?}}$ 
+## Implementation — V2.0 - Dynamic Mobility Model
+
+### Objective
+
+Extend the Version 1 signaling-counting model with a separate mobility model that determines when a stationary UE should change its serving cell based on location-based execution conditions.
+
+### Simulation Parameters
+
+| Parameter | Value |
+|---|---:|
+| Number of UEs | 1 |
+| Number of cells | 4 |
+| Reference satellite altitude | 600 km |
+| Assumed beam movement speed | 7.56 km/s |
+| Beam diameter | 50 km |
+| Beam radius | 25 km |
+| Cell centre spacing | 40 km |
+| Along-track coverage overlap | 10 km |
+| UE position | 0 km |
+| Source distance threshold | 22 km |
+| Target distance threshold | 23 km |
+| Simulation duration | 20 s |
+| Time step | 0.1 s |
+
+### Mathematical Model
+
+**Cell radius and along-track coverage overlap**
+
+```math
+r = \frac{D_{\text{beam}}}{2} = 25\ \text{km}
+```
+
+```math
+L_{\text{overlap}} = D_{\text{beam}} - D_{\text{spacing}} = 10\ \text{km}
+```
+
+**Dynamic cell position**
+
+```math
+x_j(t) = x_j(0) + vt
+```
+
+Here, `j` is the cell index, `t` is the simulation time and `v` is the assumed beam movement speed. The initial cell positions are -25, -65, -105 and -145 km.
+
+**Distance between the UE and each cell centre**
+
+```math
+d_j(t) = |x_{\text{UE}} - x_j(t)|
+```
+
+**Location-based handover conditions**
+
+```math
+d_{\text{source}}(t) \geq 22\ \text{km}
+```
+
+```math
+d_{\text{target}}(t) \leq 23\ \text{km}
+```
+
+A handover is executed when both conditions are satisfied and the closest cell is different from the current serving cell. Successful access is assumed.
+
+### Results
+
+| Handover | Time (s) | Source distance (km) | Target distance (km) |
+|---|---:|---:|---:|
+| A → B | 6.30 | 22.63 | 17.37 |
+| B → C | 11.60 | 22.70 | 17.30 |
+| C → D | 16.80 | 22.01 | 17.99 |
+
+Total handovers: 3. Final serving cell: D.
+
+### Simulation Figures
+
+**Figure 1 — Dynamic Satellite Cell Movement**
+
+
+<img width="840" height="630" alt="v2_dyn_sat_mov" src="https://github.com/user-attachments/assets/2e490b86-dc3c-4c94-8e4e-7ceb5892db9e" />
+
+
+Cell centre positions over time, with the UE remaining stationary at 0 km.
+
+**Figure 2 — Distance Between UE and Cell Centres**
+
+<img width="840" height="630" alt="v2_dst_btw" src="https://github.com/user-attachments/assets/b4845007-52a7-43fd-8341-1f1d8f57f044" />
+
+
+The distance between the UE and each moving cell centre. The 25 km boundary represents the assumed coverage radius.
+
+**Figure 3 — Location-Based Handover**
+
+<img width="840" height="630" alt="v2_lbho" src="https://github.com/user-attachments/assets/1d37787c-3a65-4920-843d-506c40153201" />
+
+
+The serving cell changes when the location-based conditions are satisfied.
+
+### How to Run V2
+
+Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
+
+### Assumptions and Limitations
+
+- One-dimensional, constant-speed beam movement; no orbital propagation model.
+- Cell spacing, distance thresholds and time step are illustrative modeling choices, not reported paper parameters.
+- Satellite altitude is defined but does not affect the current position calculation. The initial positions encode the cell spacing directly.
+- Handover success is assumed; radio measurements, propagation delay, resource admission and configuration validity are not modeled.
+- V2 implements location-based execution logic, not the complete CHO signaling procedure. V1 signaling accounting has not yet been integrated, so V2 does not calculate signaling overhead reduction.
+
 
 ## Reference
 
