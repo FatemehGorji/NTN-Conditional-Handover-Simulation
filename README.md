@@ -266,9 +266,7 @@ The distance between the UE and each moving cell centre. The 25 km boundary repr
 
 The serving cell changes when the location-based conditions are satisfied.
 
-### How to Run V2
 
-Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
 
 ### Assumptions and Limitations
 
@@ -278,6 +276,9 @@ Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
 - Handover success is assumed; radio measurements, propagation delay, resource admission and configuration validity are not modeled.
 - V2 implements location-based execution logic, not the complete CHO signaling procedure. V1 signaling accounting has not yet been integrated, so V2 does not calculate signaling overhead reduction.
 
+### How to Run V2
+
+Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
 
 ## Reference
 
