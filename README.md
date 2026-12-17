@@ -1,4 +1,4 @@
-# NTN-Conditional-Handover-Simulation
+# NTN Conditional Handover Simulation
 
 A MATLAB-based reimplementation of the research paper *Conditional Handover for Non-Terrestrial Networks* (IEEE WINCOM 2023).
 
@@ -8,7 +8,7 @@ Investigate signaling overhead reduction through multi-tier Conditional Handover
 
 
 # $\color{yellow}{\textsf{How can we reduce signaling?}}$ 
-## Implementation — V1.0
+## Implementation - V1.0
 
 - Single stationary UE (User Equipment).
 - LEO satellite scenario at 600 km altitude.
@@ -279,6 +279,21 @@ The serving cell changes when the location-based conditions are satisfied.
 ### How to Run V2
 
 Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
+
+
+
+## $\color{yellow}{\textsf{How can we reduce signaling overhead while dynamically preparing and executing handovers?}}$
+## Implementation - V3.0
+
+The main achievement of V3 is the integration of mobility management, handover preparation, configuration storage and signaling analysis into one dynamic simulation.  
+
+- Calculate satellite cell movement as in V2.
+- Prepare target cells and store their configurations as in V1.
+- Execute handovers when the location-based conditions are satisfied.
+- Count signaling events at the time they occur.
+- Compare baseline CHO and the proposed multi-tier CHO.
+
+We will continue using one stationary UE and four moving cells. Adding multiple UEs can come later.
 
 ## Reference
 
