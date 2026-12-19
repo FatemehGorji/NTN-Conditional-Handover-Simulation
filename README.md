@@ -1,438 +1,152 @@
-# NTN Conditional Handover Simulation
+# NTN conditional handover: a simulation study
 
-A MATLAB-based reimplementation of the research paper *Conditional Handover for Non-Terrestrial Networks* (IEEE WINCOM 2023).
+A MATLAB/Octave study of the ideas in *Conditional Handover for Non-Terrestrial Networks*
+(Saglam, IEEE WINCOM 2023): multi-tier conditional handover (CHO) with location- and
+time-based execution triggers, and group handover to avoid signalling storms in LEO networks.
 
-## Objective
+This is **not** a reproduction of the paper's numbers. The paper does not publish its
+channel model, trigger parameters or message accounting, so nothing here can be tuned to match
+Table II honestly. What this repository does is rebuild the mechanisms, make every assumption
+explicit, and test which of the paper's claims survive when you vary those assumptions.
 
-Investigate signaling overhead reduction through multi-tier Conditional Handover (CHO) in LEO satellite networks. The purpose of handover (HO) is to maintain the UE's connection to the network and minimize service interruptions.
+The first three versions (single UE, event counting) are kept in `legacy/`.
 
+## What is modelled
 
-# $\color{yellow}{\textsf{How can we reduce signaling?}}$ 
-## Implementation - V1.0
+| | legacy V1-V3 | this version |
+|---|---|---|
+| UEs | 1, on the ground track | many, random along- and cross-track position, Monte-Carlo with 95 % CIs |
+| Radio | none | link budget from paper Table I, Bessel beam pattern, correlated shadow fading, L3 filter |
+| Baselines | single-candidate CHO only | legacy HO and RSRP-triggered CHO (A3 + time-to-trigger) |
+| Proposed | location trigger, 3 tiers | location trigger, time trigger, K tiers, config lifetime, GNSS/ephemeris error |
+| Failures | assumed none | out-of-sync timer, radio link failure, lost HO commands, re-establishment |
+| Ping-pong | not modelled | counted |
+| Signalling | 7 abstract events per HO | message flow of Fig. 1 (TS 38.300), split into air interface and Xn |
+| Storm | not modelled | RACH contention, hot-spots, group handover with staggered execution |
 
-- Single stationary UE (User Equipment).
-- LEO satellite scenario at 600 km altitude.
-- Four consecutive cells with a predefined handover sequence.
-- Simplified baseline and multi-tier CHO signaling models.
-- Signaling event counting, performance comparison and visualization.
+Equations and definitions are in [`docs/MODEL.md`](docs/MODEL.md). Every parameter that the paper
+does not give is tagged `[assumed]` in `src/default_config.m`.
 
-In CHO, the UE stores a target-cell configuration and executes the handover when the configured execution condition is satisfied. The proposed approach in the reference paper also considers configurations for successive future cells. V1.0 represents this concept using stored cell identifiers and assumes successful handovers; it does not simulate execution conditions dynamically.
+## Running it
 
-## Mathematical Model and Methodology
-
-### 1. Cell Crossing Time
-
-The approximate cell crossing time is calculated as:
-
-```math
-T_{\text{cross}} = \frac{D_{\text{beam}}}{v_{\text{beam}}}
+```matlab
+addpath('tests'); run_tests      % 12 sanity checks, a few seconds
+run_all                          % all experiments, about 6 min in Octave
+run_all('E3')                    % one experiment
+run_all('all', 1)                % quick smoke test
 ```
 
-Where:
+Results go to `results/` (figures, `summary.txt`, `E1_kpis.csv`). Everything is seeded.
+Developed and tested with GNU Octave 8.4. It uses only base MATLAB functions but I have
+not run it in MATLAB itself.
 
-- `D_beam`: Beam diameter (50 km).
-- `v_beam`: Assumed beam movement speed (7.56 km/s).
+## Results
 
-```math
-T_{\text{cross}} = \frac{50}{7.56} \approx 6.61\ \text{s}
-```
+All numbers below are from `results/summary.txt` (10 runs x 30 UEs, 95 % CIs in the CSV).
 
-### 2. Number of Handovers
+### E1: five schemes on the same UEs and channels
 
-For a predefined sequence of consecutive cells visited once:
-
-```math
-N_{\text{HO}} = N_{\text{cells}} - 1
-```
-
-For four cells:
-
-```math
-N_{\text{HO}} = 4 - 1 = 3
-```
-
-### 3. Handover Execution Time
-
-The assumed handover times are:
-
-```math
-t_i = i \times T_{\text{cross}}
-```
-
-Here, `i` is the handover index, starting at 1. These times are predefined estimates, not dynamically detected handover events.
-
-### 4. Baseline CHO Signaling
-
-The baseline model counts seven signaling events for each handover.
-
-```math
-S_{\text{baseline}} = N_{\text{HO}} \times N_{\text{messages}}
-```
-
-```math
-S_{\text{baseline}} = 3 \times 7 = 21
-```
-
-### 5. Proposed Multi-tier CHO Signaling
-
-The proposed model (Proposed Conditional Handover) assumes one preparation batch and shared configuration delivery for three successive target cells.
-
-```math
-S_{\text{proposed}} = S_{\text{shared}} + S_{\text{target}} + S_{\text{execution}}
-```
-
-- `S_shared`: Shared preparation events (one Measurement Report, one RRC Reconfiguration and one RRC Reconfiguration Complete).
-- `S_target`: Target preparation events (one Handover Request and one ACK for each target).
-- `S_execution`: Execution and completion events (one abstract synchronization event and one Handover Success per handover).
-
-```math
-S_{\text{shared}} = 3
-```
-
-```math
-S_{\text{target}} = 2N_{\text{HO}}
-```
-
-```math
-S_{\text{execution}} = 2N_{\text{HO}}
-```
-
-Therefore, for one preparation batch:
-
-```math
-S_{\text{proposed}} = 3 + 4N_{\text{HO}}
-```
-
-```math
-S_{\text{proposed}} = 3 + 4(3) = 15
-```
-
-<img width="840" height="630" alt="v1_comp_paper_1" src="https://github.com/user-attachments/assets/e7ade05f-a345-478f-8b82-2f1022dd08ab" />
-
-
-
-
-### 6. Signaling Overhead Reduction
-
-The percentage reduction in counted events relative to the simplified baseline is:
-
-```math
-R = \frac{S_{\text{baseline}} - S_{\text{proposed}}}{S_{\text{baseline}}} \times 100\%
-```
-
-```math
-R = \frac{21 - 15}{21} \times 100\% \approx 28.57\%
-```
-
-<img width="840" height="630" alt="v1_sig_oh_1" src="https://github.com/user-attachments/assets/3756c9ee-fd73-4c9b-9765-9b6619701f43" />
-
-
-
-### 7. Comparison with the Reference Paper
-
-```math
-\Delta R = R_{\text{paper}} - R_{\text{model}}
-```
-
-```math
-\Delta R \approx 33.34 - 28.57 = 4.77
-```
-
-The numerical difference is approximately 4.77 percentage points when the reductions are expressed in percent. This is a descriptive comparison, not a validation error, because the two models use different assumptions and the paper does not disclose its full signaling accounting methodology.
-
-## Preliminary Results
-
-| Parameter | Baseline CHO | Proposed CHO |
-|---|---:|---:|
-| Total handovers | 3 | 3 |
-| Preparation events | 15 | 9 |
-| Execution and completion events | 6 | 6 |
-| Total signaling events | 21 | 15 |
-| Signaling reduction | — | 28.57% |
-
-Table II of the original paper reports a signaling overhead reduction of 33.34% for the 600 km LEO scenario. The V1.0 result follows from the simplified event-counting assumptions and is not a reproduction of that result.
-
-## Model Assumptions and Limitations
-
-- Constant beam footprint speed approximated by satellite orbital speed; full-diameter crossing assumed.
-- One stationary UE and a predefined cell sequence (A → B → C → D).
-- All target preparations and handovers succeed; stored configurations remain valid.
-- Shared reporting and configuration delivery are assumed without additional updates.
-- Synchronization is counted as one abstract event, not one standardized message; not all protocol messages are modeled.
-- Signaling is measured by event counts, not bytes, radio resource consumption or transmission time.
-- Dynamic orbital geometry, RSRP/RSRQ, conditional execution triggers, group handover and handover failures are not yet modeled.
-
-The satellite parameters are based on Table I of the paper. The event-counting equations are derived from the assumptions of V1.0 and are not directly provided by the original paper.
-
-## How to Run
-
-Open `NTN_CHO_Simulation.m` in MATLAB and run the script. It prints the signaling counts and generates two comparison plots.
-
-
-# $\color{yellow}{\textsf{When should the UE execute a handover?}}$ 
-## Implementation — V2.0 - Dynamic Mobility Model
-
-### Objective
-
-Extend the Version 1 signaling-counting model with a separate mobility model that determines when a stationary UE should change its serving cell based on location-based execution conditions.
-
-### Simulation Parameters
-
-| Parameter | Value |
-|---|---:|
-| Number of UEs | 1 |
-| Number of cells | 4 |
-| Reference satellite altitude | 600 km |
-| Assumed beam movement speed | 7.56 km/s |
-| Beam diameter | 50 km |
-| Beam radius | 25 km |
-| Cell centre spacing | 40 km |
-| Along-track coverage overlap | 10 km |
-| UE position | 0 km |
-| Source distance threshold | 22 km |
-| Target distance threshold | 23 km |
-| Simulation duration | 20 s |
-| Time step | 0.1 s |
-
-### Mathematical Model
-
-**Cell radius and along-track coverage overlap**
-
-```math
-r = \frac{D_{\text{beam}}}{2} = 25\ \text{km}
-```
-
-```math
-L_{\text{overlap}} = D_{\text{beam}} - D_{\text{spacing}} = 10\ \text{km}
-```
-
-**Dynamic cell position**
-
-```math
-x_j(t) = x_j(0) + vt
-```
-
-Here, `j` is the cell index, `t` is the simulation time and `v` is the assumed beam movement speed. The initial cell positions are -25, -65, -105 and -145 km.
-
-**Distance between the UE and each cell centre**
-
-```math
-d_j(t) = |x_{\text{UE}} - x_j(t)|
-```
-
-**Location-based handover conditions**
-
-```math
-d_{\text{source}}(t) \geq 22\ \text{km}
-```
-
-```math
-d_{\text{target}}(t) \leq 23\ \text{km}
-```
-
-A handover is executed when both conditions are satisfied and the closest cell is different from the current serving cell. Successful access is assumed.
-
-### Results
-
-| Handover | Time (s) | Source distance (km) | Target distance (km) |
+| scheme | HO failure | ping-pong | messages / successful HO |
 |---|---:|---:|---:|
-| A → B | 6.30 | 22.63 | 17.37 |
-| B → C | 11.60 | 22.70 | 17.30 |
-| C → D | 16.80 | 22.01 | 17.99 |
+| Legacy HO (RSRP) | 60.2 % | 1.5 % | 13.4 |
+| CHO baseline (RSRP) | 32.5 % | 1.2 % | 13.6 |
+| CHO location, K=1 | 4.5 % | 0 | 9.3 |
+| CHO location, K=3 | 4.5 % | 0 | 7.5 |
+| CHO time, K=3 | 4.2 % | 0 | 7.5 |
 
-Total handovers: 3. Final serving cell: D.
+![E1](results/E1_comparison.png)
 
-### Simulation Figures
+Compared with the paper's Table II (LEO-600: HO failure 70.66 % / 0 % / 0 %, ping-pong 0 / 46.39 % /
+2.47 %, signalling reduction 33.34 %):
 
-**Figure 1 — Dynamic Satellite Cell Movement**
+* The **ordering** agrees: RSRP triggers are poor in NTN, location/time triggers are much better.
+* The **magnitudes** do not. My CHO baseline fails 32 % of the time (paper: 0 %) and ping-pongs 1.2 %
+  (paper: 46 %). E5 shows why: both numbers move a lot with the A3 offset and the fading
+  level, which the paper does not report. With A3 = 0 dB and sigma = 5 dB the baseline CHO ping-pongs
+  25 % of the time; with A3 = 2 dB it fails instead. RSRP triggers trade one problem for the other.
+* The proposed scheme's 0 % failure is **not** reproduced either: 4.5 % of handovers still fail because
+  shadow fading alone can push the serving link out of sync (see E5, sigma = 5 dB: 33 %).
+  Location and time triggers cannot see fading.
 
+### Signalling reduction depends on what you count
 
-<img width="840" height="630" alt="v2_dyn_sat_mov" src="https://github.com/user-attachments/assets/2e490b86-dc3c-4c94-8e4e-7ceb5892db9e" />
+* Noise-free, message flow of Fig. 1: legacy HO costs 7 messages, single-candidate CHO costs 9,
+  and K=3 CHO costs 7 (E2). Tiers only win back what CHO added; against **legacy HO** there is
+  no saving.
+* Monte-Carlo, same triggers, K=3 vs K=1: **19.3 %** fewer messages per HO (+/- 0.6).
+* Monte-Carlo, K=3 vs the RSRP CHO baseline: 44.7 %. This overstates the benefit of tiers, because the
+  baseline also pays for failures and re-establishments. The paper's 33.34 % lies between the
+  clean tier effect and this figure, and it cannot be pinned down without its accounting.
 
+![E2](results/E2_deterministic.png)
 
-Cell centre positions over time, with the UE remaining stationary at 0 km.
+### E3: tiers have a price the paper does not quantify
 
-**Figure 2 — Distance Between UE and Cell Centres**
+![E3](results/E3_tiers.png)
 
-<img width="840" height="630" alt="v2_dst_btw" src="https://github.com/user-attachments/assets/b4845007-52a7-43fd-8341-1f1d8f57f044" />
+| K | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| messages/HO, config lifetime 20 s | 9.30 | 7.92 | 7.56 | 7.35 |
+| messages/HO, config lifetime 10 s | 9.30 | 7.92 | 9.37 | 10.7 |
+| reserved target-config seconds per HO (20 s) | 0.6 | 3.2 | 5.9 | 8.5 |
 
+Going from K=1 to K=4 saves about 21 % of messages but keeps 14x more target-cell resources reserved.
+If configurations expire after 10 s (ephemeris ageing, resource timers), K=3 is *worse* than K=2:
+stale configurations are cancelled and re-prepared. The right K depends on the validity time.
 
-The distance between the UE and each moving cell centre. The 25 km boundary represents the assumed coverage radius.
+### E4/E5: where the triggers break
 
-**Figure 3 — Location-Based Handover**
+![E4](results/E4_crosstrack.png)
+![E5](results/E5_a3_tradeoff.png)
 
-<img width="840" height="630" alt="v2_lbho" src="https://github.com/user-attachments/assets/1d37787c-3a65-4920-843d-506c40153201" />
+* Off the ground track, UEs have less link margin and everything gets worse; the time trigger degrades more
+  gracefully (11 % failures at 20 km cross-track) than fixed distance thresholds (15 %).
+* Under strong fading (5 dB) the location trigger fails 33 % of the time, about as often as an RSRP CHO
+  with a 0 dB offset. A realistic design probably needs location *and* an RSRP guard.
 
+### E6/E7: signalling storms
 
-The serving cell changes when the location-based conditions are satisfied.
+![E6](results/E6_storm_moving.png)
+![E7](results/E7_group_ho.png)
 
+* **Earth-moving cells, UEs clustered in 2 km** (E6): location triggers *synchronise* the UEs, so the peak
+  load is 29-67 % higher than for noisy RSRP triggers (828 vs 600 messages per 100 ms at 400 UEs).
+  Spreading the trigger point by 2 km helps by only 8 %. The 54 preambles per 20 ms are not exhausted up to 400 UEs;
+  access delay grows from 56 to about 117 ms.
+* **Quasi-earth-fixed cells** (E7): group handover without staggering is *worse* than the baseline
+  (peak 2346 vs 1525 messages per 100 ms at 400 UEs). With a 2 s stagger window it is about 10x lower (160)
+  and removes the 71 % random-access failure seen at 800 UEs. Service interruption drops from
+  about 630 ms to 64 ms, but most of that comes from the time trigger anticipating the end of the cell, not from grouping.
+  Ordering the UEs by location or payload makes no difference in this model (63.4 / 64.2 / 63.4 ms).
 
+## Limitations
 
-### Assumptions and Limitations
+* One-dimensional beam motion with a flat-earth distance model; no orbit propagation, no satellite-to-satellite
+  change, no elevation-dependent channel. Stationary UEs only.
+* Shadow-fading level and correlation time, A3/TTT values, RLF timers and the baseline behaviour in the
+  earth-fixed case are assumptions. The results for failure and ping-pong are only as good as those.
+* Message sizes are rough assumptions and only feed the secondary kilobyte metric.
+* RACH outcomes do not feed back into the mobility state (a failed access does not delay the next handover).
+  RACH-less handover (Rel-17) is not modelled.
+* Group-handover signalling (batched Xn messages, group-cast reconfiguration, no measurement report) is my interpretation
+  of one paragraph of the paper.
+* The simulator is deliberately simple: it explores mechanisms and sensitivities, it is not an
+  system-level calibrated 3GPP simulator.
 
-- One-dimensional, constant-speed beam movement; no orbital propagation model.
-- Cell spacing, distance thresholds and time step are illustrative modeling choices, not reported paper parameters.
-- Satellite altitude is defined but does not affect the current position calculation. The initial positions encode the cell spacing directly.
-- Handover success is assumed; radio measurements, propagation delay, resource admission and configuration validity are not modeled.
-- V2 implements location-based execution logic, not the complete CHO signaling procedure. V1 signaling accounting has not yet been integrated, so V2 does not calculate signaling overhead reduction.
+## Layout
 
-### How to Run V2
-
-Open `NTN_CHO_Dynamic_Mobility.m` in MATLAB and run the script.
-
-
-
-
-# $\color{yellow}{\textsf{How can dynamic CHO reduce signaling overhead?}}$
-
-## Implementation - V3.0 - Integrated CHO Model
-
-### Objective
-
-Integrate the V1 signaling model with the V2 dynamic mobility model to investigate signaling overhead reduction during dynamic handover preparation and execution.
-
-- Dynamic satellite cell movement.
-- Location-based preparation and execution conditions.
-- Storage and reuse of target-cell configurations.
-- Single-tier and multi-tier CHO comparison.
-- Time-dependent signaling event counting.
-
-### Simulation Parameters
-
-| Parameter | Value |
-|---|---:|
-| Number of UEs | 1 |
-| Number of cells | 4 |
-| Satellite altitude | 600 km |
-| Assumed beam movement speed | 7.56 km/s |
-| Beam diameter | 50 km |
-| Beam radius | 25 km |
-| Cell spacing | 40 km |
-| Coverage overlap | 10 km |
-| Preparation threshold | 15 km |
-| Source execution threshold | 22 km |
-| Target execution threshold | 23 km |
-| Simulation duration | 20 s |
-| Time step | 0.1 s |
-
-### Mathematical Model
-
-**Dynamic cell position**
-
-```math
-x_j(t) = x_j(0) + vt
 ```
-
-**Distance between the UE and cell centre**
-
-```math
-d_j(t) = |x_{UE} - x_j(t)|
+run_all.m            experiments E1-E7, figures, summary
+src/                 default_config, make_ue_context, sim_ue (state machine), run_population,
+                     sim_fixed_group, rach_access, rsrp_det_dbm, msg_def, ...
+tests/run_tests.m    sanity checks
+docs/MODEL.md        equations and definitions
+results/             figures, summary.txt, E1_kpis.csv
+legacy/              the original V1-V3 scripts and README
+AI_USE.md            note on tool use (edit before publishing)
 ```
-
-**Handover preparation conditions**
-
-```math
-15 \leq d_{\text{source}}(t) \leq 25
-```
-
-```math
-d_{\text{next}}(t) \leq 25
-```
-
-Preparation starts when the source cell is moving away from the UE, the next cell covers the UE and its configuration has not already been stored.
-
-**Handover execution conditions**
-
-```math
-22 \leq d_{\text{source}}(t) \leq 25
-```
-
-```math
-d_{\text{target}}(t) \leq 23
-```
-
-The target must be different from the serving cell, be the closest cell and have a stored configuration.
-
-**Preparation signaling**
-
-```math
-S_{\text{prep}} = 3 + 2K
-```
-
-Where K is the number of target cells prepared together.
-
-**Cumulative signaling overhead**
-
-```math
-S(t) = \sum_{k:t_k \leq t} n_k
-```
-
-Where:
-
-- t_k: Time of a signaling event or event batch.
-- n_k: Number of signaling events in that batch.
-
-**Signaling overhead reduction**
-
-```math
-R = \frac{S_{\text{baseline}} - S_{\text{proposed}}}{S_{\text{baseline}}} \times 100\%
-```
-
-### Expected Results
-
-| Parameter | Baseline CHO | Proposed CHO |
-|---|---:|---:|
-| Total handovers | 3 | 3 |
-| Preparation events | 15 | 9 |
-| Execution events | 6 | 6 |
-| Total signaling events | 21 | 15 |
-| Signaling reduction | — | 28.57% |
-
-| Handover | Baseline time (s) | Proposed time (s) |
-|---|---:|---:|
-| A → B | 6.30 | 6.30 |
-| B → C | 11.60 | 11.60 |
-| C → D | 16.80 | 16.80 |
-
-### Simulation Figures
-
-**Figure 1 — Cumulative CHO Signaling Overhead**
-
-<!-- Insert Figure 1 here -->
-
-Shows how signaling overhead increases over time during handover preparation and execution.
-
-**Figure 2 — Signaling Overhead Comparison**
-
-<!-- Insert Figure 2 here -->
-
-Compares the total signaling events generated by baseline and proposed CHO.
-
-**Figure 3 — Dynamic Handover Comparison**
-
-<!-- Insert Figure 3 here -->
-
-Both algorithms are expected to execute handovers at the same times because they use identical location-based execution conditions.
-
-### Assumptions and Limitations
-
-- Single stationary UE and one-dimensional cell movement.
-- Instantaneous signaling delivery.
-- Valid stored target-cell configurations.
-- Successful handover execution.
-- Identical location-based triggers for both algorithms.
-- Simplified signaling event accounting.
-- Distance thresholds are modeling assumptions.
-
-This implementation is a partial reimplementation of the reference paper, not a complete reproduction of its system-level simulation.
-
-### How to Run V3
-
-Open `NTN_CHO_Integrated_V3.m` in MATLAB and run the script.
-
 
 ## Reference
 
-Mehmet Izzet Saglam, "Conditional Handover for Non-Terrestrial Networks," IEEE WINCOM, 2023.
-
-DOI: [10.1109/WINCOM59760.2023.10322919](https://doi.org/10.1109/WINCOM59760.2023.10322919)
+M. I. Saglam, "Conditional Handover for Non-Terrestrial Networks," 2023 10th International Conference on
+Wireless Networks and Mobile Communications (WINCOM), doi:10.1109/WINCOM59760.2023.10322919.
