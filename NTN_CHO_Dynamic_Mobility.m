@@ -1,6 +1,5 @@
-
-clear;
 clc;
+clear;
 close all;
 
 %% STEP 1: Satellite parameters
