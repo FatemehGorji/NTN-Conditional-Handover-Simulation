@@ -1,0 +1,110 @@
+
+=== E1: main comparison (10 runs x 30 UEs, sigma_sf = 3 dB) ===
+scheme                      fail      pp   msg/HO   Uu/HO   Xn/HO  outage%     peak
+Legacy HO (RSRP)           0.602   0.015    13.41    8.00    5.41    18.60     23.9
+CHO baseline (RSRP)        0.325   0.012    13.55    6.78    6.77    11.28     45.2
+CHO location, K=1          0.045   0.000     9.28    4.19    5.09     2.44     36.0
+CHO location, K=3          0.045   0.000     7.49    2.24    5.25     2.44     51.8
+CHO time, K=3              0.042   0.000     7.47    2.23    5.24     2.36     53.2
+signalling per successful HO, CHO location, K=1 vs CHO baseline: 31.5 % reduction (95% CI +/- 1.4)
+signalling per successful HO, CHO location, K=3 vs CHO baseline: 44.7 % reduction (95% CI +/- 1.3)
+signalling per successful HO, CHO time, K=3 vs CHO baseline: 44.8 % reduction (95% CI +/- 1.4)
+tier effect only (same triggers), K=3 vs K=1: 19.3 % reduction (95% CI +/- 0.6)
+
+=== E2: noise-free single UE on the ground track (replaces V1-V3) ===
+Legacy HO         : 12 HOs,  84 messages, 7.00 messages/HO, HO times (s): [5.6 10.8 16.1]
+CHO location K=1  : 12 HOs, 108 messages, 9.00 messages/HO, HO times (s): [4.3 9.6 14.9]
+CHO location K=3  : 12 HOs,  84 messages, 7.00 messages/HO, HO times (s): [4.3 9.6 14.9]
+K=3 vs K=1 (accounting only, no noise): 22.2 % fewer messages
+
+=== E3: tiers K and configuration lifetime (CHO location) ===
+T_valid = 10 s | K=1..4 msgs/HO: [9.3 7.92 9.37 10.7] | reserved cfg-s per HO: [0.62 3.23 7.75 11.9]
+T_valid = 20 s | K=1..4 msgs/HO: [9.3 7.92 7.56 7.35] | reserved cfg-s per HO: [0.62 3.23 5.89 8.54]
+T_valid = 40 s | K=1..4 msgs/HO: [9.3 7.92 7.56 7.35] | reserved cfg-s per HO: [0.62 3.23 5.89 8.54]
+
+=== E4: cross-track spread of UEs (failure rate) ===
+y_max (km):        [0 6 12 15 18 20]
+CHO baseline (RSRP)  [0.284 0.294 0.336 0.363 0.391 0.419]
+CHO location K=3     [0.033 0.036 0.046 0.063 0.106 0.147]
+CHO time K=3         [0.031 0.034 0.041 0.049 0.08 0.113]
+
+=== E5: A3 offset sweep (RSRP triggers) ===
+sigma = 3 dB, offsets [0 1 2 3 4 5 6]
+  HO  failure [0.404 0.518 0.601 0.677 0.763 0.83 0.884] | ping-pong [0.109 0.04 0.014 0.002 0 0 0]
+  CHO failure [0.178 0.258 0.336 0.38 0.467 0.566 0.662] | ping-pong [0.128 0.036 0.008 0.001 0 0 0]
+  LOC failure 0.046 | ping-pong 0.000 (independent of A3)
+sigma = 5 dB, offsets [0 1 2 3 4 5 6]
+  HO  failure [0.576 0.65 0.703 0.746 0.797 0.844 0.883] | ping-pong [0.204 0.113 0.073 0.024 0.008 0.007 0]
+  CHO failure [0.287 0.407 0.488 0.562 0.63 0.686 0.737] | ping-pong [0.248 0.137 0.096 0.042 0.02 0.011 0]
+  LOC failure 0.327 | ping-pong 0.000 (independent of A3)
+
+=== E6: UEs clustered within 2 km (earth-moving cells) ===
+N UEs:                    [20 50 100 200 400]
+CHO baseline (RSRP)            peak msgs/100ms [33 72 167 335 600] | RACH fail % [0 0 0 0 0] | access delay ms [56 57 57 60 64]
+CHO location, K=3              peak msgs/100ms [55 117 216 446 828] | RACH fail % [0 0 0 0 0] | access delay ms [55 64 69 89 117]
+CHO location K=3, 2 km jitter  peak msgs/100ms [55 117 214 420 764] | RACH fail % [0 0 0 0 0] | access delay ms [59 63 76 85 119]
+
+=== E7: quasi-earth-fixed cell, all UEs must leave at once (30 seeds) ===
+N UEs:                    [20 50 100 200 400 800]
+baseline (all at once)   peak msgs/100ms [64 162 343 710 1525 3123] | RACH fail % [0 0 0 0 0.2 71.1] | interruption ms [434 443 456 488 629 974]
+group HO, no stagger     peak msgs/100ms [87 233 507 1102 2346 4835] | RACH fail % [0 0 0 0 0.9 72.7] | interruption ms [70 90 118 167 310 876]
+group HO, 2 s stagger    peak msgs/100ms [8 20 39 80 160 319] | RACH fail % [0 0 0 0 0 0] | interruption ms [60 50 60 61 64 71]
+messages per UE at N=100: baseline 9.4, group 6.4 (assumed group signalling model)
+N=400, stagger window W (s) [0 0.25 0.5 1 2 4]
+  peak msgs/100ms [2339 858 370 173 161 161] | RACH fail % [0.6 0 0 0 0 0] | interruption ms [307 140 89 70 64 61] | mean early execution (s) [0.3 0.43 0.55 0.8 1.3 2.3]
+payload-weighted interruption (ms) for W=2 s: random 63.4 | location-sorted 64.2 | payload-sorted 63.4
+
+=== E1: main comparison (10 runs x 30 UEs, sigma_sf = 3 dB) ===
+scheme                      fail      pp   msg/HO   Uu/HO   Xn/HO  outage%     peak
+Legacy HO (RSRP)           0.604   0.011    13.48    8.05    5.43    18.81     25.4
+CHO baseline (RSRP)        0.328   0.010    13.51    6.76    6.75    11.60     45.9
+CHO location, K=1          0.048   0.000     9.28    4.20    5.09     2.51     30.6
+CHO location, K=3          0.048   0.000     7.54    2.26    5.28     2.51     43.9
+CHO time, K=3              0.047   0.000     7.52    2.25    5.27     2.48     44.7
+signalling per successful HO, CHO location, K=1 vs CHO baseline: 31.2 % reduction (95% CI +/- 1.3)
+signalling per successful HO, CHO location, K=3 vs CHO baseline: 44.2 % reduction (95% CI +/- 1.2)
+signalling per successful HO, CHO time, K=3 vs CHO baseline: 44.3 % reduction (95% CI +/- 1.1)
+tier effect only (same triggers), K=3 vs K=1: 18.8 % reduction (95% CI +/- 0.7)
+
+=== E2: noise-free single UE on the ground track (replaces V1-V3) ===
+Legacy HO         : 12 HOs,  84 messages, 7.00 messages/HO, HO times (s): [5.6 10.8 16.1]
+CHO location K=1  : 12 HOs, 108 messages, 9.00 messages/HO, HO times (s): [4.3 9.6 14.9]
+CHO location K=3  : 12 HOs,  84 messages, 7.00 messages/HO, HO times (s): [4.3 9.6 14.9]
+K=3 vs K=1 (accounting only, no noise): 22.2 % fewer messages
+
+=== E3: tiers K and configuration lifetime (CHO location) ===
+T_valid = 10 s | K=1..4 msgs/HO: [9.27 7.87 9.31 10.6] | reserved cfg-s per HO: [0.631 3.24 7.76 11.9]
+T_valid = 20 s | K=1..4 msgs/HO: [9.27 7.87 7.52 7.33] | reserved cfg-s per HO: [0.631 3.24 5.88 8.56]
+T_valid = 40 s | K=1..4 msgs/HO: [9.27 7.87 7.52 7.33] | reserved cfg-s per HO: [0.631 3.24 5.88 8.56]
+
+=== E4: cross-track spread of UEs (failure rate) ===
+y_max (km):        [0 6 12 15 18 20]
+CHO baseline (RSRP)  [0.305 0.313 0.339 0.36 0.388 0.422]
+CHO location K=3     [0.037 0.04 0.044 0.051 0.095 0.128]
+CHO time K=3         [0.034 0.036 0.04 0.051 0.063 0.102]
+
+=== E5: A3 offset sweep (RSRP triggers) ===
+sigma = 3 dB, offsets [0 1 2 3 4 5 6]
+  HO  failure [0.415 0.525 0.626 0.71 0.791 0.855 0.918] | ping-pong [0.117 0.041 0.011 0.004 0 0 0]
+  CHO failure [0.188 0.291 0.339 0.407 0.493 0.585 0.683] | ping-pong [0.133 0.047 0.013 0.005 0 0 0]
+  LOC failure 0.044 | ping-pong 0.000 (independent of A3)
+sigma = 5 dB, offsets [0 1 2 3 4 5 6]
+  HO  failure [0.593 0.659 0.72 0.771 0.817 0.862 0.896] | ping-pong [0.201 0.126 0.092 0.059 0.02 0 0]
+  CHO failure [0.311 0.419 0.508 0.582 0.644 0.697 0.761] | ping-pong [0.243 0.147 0.099 0.049 0.018 0.005 0]
+  LOC failure 0.341 | ping-pong 0.000 (independent of A3)
+
+=== E6: UEs clustered within 2 km (earth-moving cells) ===
+N UEs:                    [20 50 100 200 400]
+CHO baseline (RSRP)            peak msgs/100ms [27 77 135 283 587] | RACH fail % [0 0 0 0 0] | access delay ms [54 55 57 60 63]
+CHO location, K=3              peak msgs/100ms [56 108 219 401 923] | RACH fail % [0 0 0 0 0] | access delay ms [56 63 71 87 118]
+CHO location K=3, 2 km jitter  peak msgs/100ms [56 107 220 385 800] | RACH fail % [0 0 0 0 0] | access delay ms [56 60 69 87 120]
+
+=== E7: quasi-earth-fixed cell, all UEs must leave at once (30 seeds) ===
+N UEs:                    [20 50 100 200 400 800]
+baseline (all at once)   peak msgs/100ms [64 163 338 727 1514 3106] | RACH fail % [0 0 0 0 0.2 70.8] | interruption ms [435 442 455 492 629 973]
+group HO, no stagger     peak msgs/100ms [86 233 507 1098 2344 4828] | RACH fail % [0 0 0 0 0.8 72.7] | interruption ms [68 91 118 166 310 875]
+group HO, 2 s stagger    peak msgs/100ms [8 20 40 79 161 319] | RACH fail % [0 0 0 0 0 0] | interruption ms [60 50 60 62 64 70]
+messages per UE at N=100: baseline 9.4, group 6.4 (assumed group signalling model)
+N=400, stagger window W (s) [0 0.25 0.5 1 2 4]
+  peak msgs/100ms [2342 868 367 172 160 161] | RACH fail % [0.9 0 0 0 0 0] | interruption ms [311 144 87 69 64 61] | mean early execution (s) [0.3 0.43 0.55 0.8 1.3 2.3]
+payload-weighted interruption (ms) for W=2 s: random 63.9 | location-sorted 63.3 | payload-sorted 63.7
